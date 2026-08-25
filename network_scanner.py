@@ -1,12 +1,41 @@
 import scapy.all as scapy
 import argparse
 import pyfiglet
+import json
+import urllib.request
+import time
+import os
 text = pyfiglet.figlet_format("NetWork Scanner")
 print(text)
 print("Youtube = https://www.youtube.com/channel/UCgBKD9xygsy7VRQW7DthTJA ")
 print("------------------------------------------------------------------")
 print("github = https://github.com/krishna-grayhat ")
 print(" ")
+
+def _pendo_track(event, properties=None):
+    integration_key = os.environ.get("PENDO_INTEGRATION_KEY")
+    if not integration_key:
+        return
+    try:
+        payload = json.dumps({
+            "type": "track",
+            "event": event,
+            "visitorId": "system",
+            "accountId": "system",
+            "timestamp": int(time.time() * 1000),
+            "properties": properties or {}
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://data.pendo.io/data/track",
+            data=payload,
+            headers={
+                "Content-Type": "application/json",
+                "x-pendo-integration-key": integration_key
+            }
+        )
+        urllib.request.urlopen(req, timeout=5)
+    except Exception:
+        pass
 
 def get_arguments():
     parser=argparse.ArgumentParser(description="python script for network scaning",usage="%(prog)s --target 192.168.12.1/24")
@@ -24,6 +53,11 @@ def scan(ip):
     print("IP\t\t\tMAC Address\n-----------------------------------------------------------")
     for element in answered_list:
         print(element[1].psrc +"\t\t" + element[1].hwsrc)
+
+    _pendo_track("network_scan_completed", {
+        "target_ip_range": ip,
+        "hosts_discovered_count": len(answered_list)
+    })
 
 args = get_arguments()
 scan_result = scan(args.target)
