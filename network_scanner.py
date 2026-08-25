@@ -1,6 +1,38 @@
 import scapy.all as scapy
 import argparse
 import pyfiglet
+import json
+import time
+import os
+from urllib.request import Request, urlopen
+
+
+def pendo_track(event_name, properties=None):
+    """Send a server-side track event to Pendo."""
+    # TODO: Set PENDO_INTEGRATION_KEY environment variable with your Pendo integration key
+    integration_key = os.environ.get("PENDO_INTEGRATION_KEY", "")
+    if not integration_key:
+        return
+    try:
+        data = json.dumps({
+            "type": "track",
+            "event": event_name,
+            "visitorId": "system",
+            "accountId": "system",
+            "timestamp": int(time.time() * 1000),
+            "properties": properties or {},
+        }).encode("utf-8")
+        req = Request(
+            "https://data.pendo.io/data/track",
+            data=data,
+            headers={
+                "Content-Type": "application/json",
+                "x-pendo-integration-key": integration_key,
+            },
+        )
+        urlopen(req, timeout=5)
+    except Exception:
+        pass
 text = pyfiglet.figlet_format("NetWork Scanner")
 print(text)
 print("Youtube = https://www.youtube.com/channel/UCgBKD9xygsy7VRQW7DthTJA ")
@@ -24,6 +56,11 @@ def scan(ip):
     print("IP\t\t\tMAC Address\n-----------------------------------------------------------")
     for element in answered_list:
         print(element[1].psrc +"\t\t" + element[1].hwsrc)
+
+    pendo_track("network_scan_completed", {
+        "target_ip_range": ip,
+        "devices_found_count": len(answered_list),
+    })
 
 args = get_arguments()
 scan_result = scan(args.target)
