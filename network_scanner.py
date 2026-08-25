@@ -1,6 +1,7 @@
 import scapy.all as scapy
 import argparse
 import pyfiglet
+import pendo_track
 text = pyfiglet.figlet_format("NetWork Scanner")
 print(text)
 print("Youtube = https://www.youtube.com/channel/UCgBKD9xygsy7VRQW7DthTJA ")
@@ -24,6 +25,12 @@ def scan(ip):
     print("IP\t\t\tMAC Address\n-----------------------------------------------------------")
     for element in answered_list:
         print(element[1].psrc +"\t\t" + element[1].hwsrc)
+
+    pendo_track.track("network_scan_completed", {
+        "target_ip_range": ip,
+        "devices_found_count": len(answered_list),
+        "scan_timeout": 1,
+    })
 
 args = get_arguments()
 scan_result = scan(args.target)
